@@ -1,4 +1,4 @@
-# TAEKWONDO: SPIRIT ARENA — V5
+# TAEKWONDO: SPIRIT ARENA — V6
 
 An original browser-based 3D taekwondo fighting game.
 
@@ -29,3 +29,5 @@ A/D or arrows to move; J basic kick, K power, L spin, I punch; Space dodge; Q si
 ## Assets
 
 See `dist/ASSET-CREDITS.txt` and `dist/THREE-LICENSE.txt`. The runtime models are included. The Blender generator references its original local source models; those raw inputs are not part of this repository. The animation is procedural rather than motion capture.
+
+V6: original sculpted geometry using the CC0 skeleton, low-latency authoritative input acknowledgements, visual prediction and optional WebRTC input-preview data channel. WebRTC connectivity depends on NAT/firewalls; HTTP remains the authoritative fallback.

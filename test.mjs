@@ -18,3 +18,12 @@ for(const [width,height] of [[320,568],[390,844],[430,932],[568,320],[844,390],[
  assert(Number.isFinite(cam.distance)&&cam.distance>0&&cam.center===0);
 }
 console.log('V5 responsive layout and framing: 10 viewport sizes passed');
+import {VisualMatch} from './dist/prediction.mjs';
+const online=match(60),vm=new VisualMatch();
+vm.sync({role:'a',state:online,ack:0},120);
+assert(vm.predict('a','basic',1));assert(vm.visual.a.act);
+const visible=vm.frame(.1,0);assert(visible.a.act.t>0);assert.equal(online.a.score,0);
+vm.sync({role:'a',state:online,ack:0},100);assert(vm.visual.a.act);
+vm.sync({role:'a',state:online,ack:1},100);assert.equal(vm.visual.a.act,null);
+assert(!vm.predict('b','toString'));
+console.log('V6 local visual prediction, acknowledgement reconciliation and no speculative scoring passed');

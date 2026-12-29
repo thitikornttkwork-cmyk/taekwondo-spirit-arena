@@ -78,3 +78,13 @@ html,body,#game{touch-action:manipulation}#game:has(.overlay.hidden){touch-actio
 @media(prefers-reduced-motion:reduce){#controls button{transition:none}.hit-spark{animation-duration:.2s!important}}
 .kick-trail{position:absolute;display:block;height:6px;border-radius:50%;z-index:3;pointer-events:none;transform-origin:0 50%;background:linear-gradient(90deg,transparent,var(--trail),#fff);box-shadow:0 0 9px 2px var(--trail);animation:trailfade .17s ease-out forwards}
 @keyframes trailfade{0%{opacity:.9}100%{opacity:0;height:1px}}
+/* V6 desktop: no clipped intro, compact setup and accessible content at laptop height */
+#game .overlay{justify-content:flex-start;background:linear-gradient(90deg,#050b18dc 0%,#081020ad 27%,#08102010 75%);overflow:hidden}
+#game .panel{width:clamp(340px,31vw,475px);max-width:100%;padding:clamp(12px,1.4vw,20px);scrollbar-width:thin;scrollbar-color:#66748a transparent}
+#game .panel h1{font-size:clamp(36px,5.1vw,65px);line-height:.89;margin:6px 0}
+#game .panel .subtitle{margin:0 0 8px}#game .panel label{font-size:12px}
+#game .panel input,#game .panel select{margin:3px 0 6px;padding:7px 9px}
+#game .panel .seg,#game .panel .colors{margin:3px 0 6px}#game .panel #notice{margin:3px 0}
+#latency{font-size:9px;color:#89e8c5;letter-spacing:0;white-space:nowrap}#latency[data-state=slow]{color:#ffd16b}#latency[data-state=lost]{color:#ff9595}
+@media (orientation:landscape) and (max-height:740px) and (min-width:950px){#game .panel h1{font-size:42px}#game .panel .eyebrow{font-size:9px}#game .panel .subtitle{font-size:12px}#game .panel button:not(.colors button){min-height:40px}#game .panel .colors button{width:34px;height:34px}}
+@media (orientation:portrait),(orientation:landscape) and (max-height:600px){#game .overlay{justify-content:center;background:#060b18a0}#game .panel{width:min(700px,100%)}}
