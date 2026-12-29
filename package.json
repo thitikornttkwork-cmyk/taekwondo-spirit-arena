@@ -1,0 +1,11 @@
+{
+  "name": "taekwondo-spirit-arena",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/preview.mjs",
+    "test": "node test.mjs",
+    "build": "node scripts/build-worker.mjs"
+  }
+}

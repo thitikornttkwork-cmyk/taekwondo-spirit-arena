@@ -1,0 +1,1 @@
+CREATE TABLE rooms (id TEXT PRIMARY KEY, host_token TEXT NOT NULL, guest_token TEXT, payload TEXT NOT NULL, updated INTEGER NOT NULL, version INTEGER NOT NULL DEFAULT 0);

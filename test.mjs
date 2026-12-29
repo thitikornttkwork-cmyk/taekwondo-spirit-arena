@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';import {match,step,action,bot} from './dist/engine.mjs';
+const s=match(10);s.a.x=-.8;s.b.x=.8;s.b.move=1;assert(!action(s,'a','spin'));assert(action(s,'a','basic',()=>0));step(s,.45,()=>.99);assert.equal(s.a.score,2);assert.equal(s.a.energy,11);assert.equal(s.b.energy,12);
+step(s,.5);s.b.x=.8;s.b.move=0;s.a.energy=100;s.b.stun=0;assert(action(s,'a','spin',()=>.9));assert.equal(s.a.energy,30);step(s,.7,()=>.99);assert(s.a.score>=6);
+const d=match(5);d.a.x=-.7;d.b.x=.7;assert(action(d,'b','basic',()=>0));step(d,.26);assert(action(d,'a','dodge'));step(d,.18);assert.equal(d.b.score,0);assert.equal(d.a.dodges,1);
+const b=match(5);b.a.x=-.7;b.b.x=.7;action(b,'a','basic',()=>0);step(b,.45,()=>0);assert.equal(b.a.score,0);assert.equal(b.b.blocks,1);
+const k=match(5);k.a.x=-.8;k.b.x=.8;k.a.energy=30;action(k,'a','power',()=>.99);step(k,.61,()=>.99);assert(k.b.fall>0);assert.equal(k.a.score,3);step(k,5);assert(k.done);console.log('All combat tests passed: costs, hit, dodge, auto block, knockdown, timer')
+const v4=match(10);v4.a.x=-.5;v4.b.x=.5;assert(action(v4,'a','switch'));assert(v4.a.x>v4.b.x);assert(!action(v4,'a','switch'));v4.a.move=-1;step(v4,.2);assert(v4.a.x>v4.b.x);v4.a.move=0;v4.a.energy=25;assert(action(v4,'a','basicHold',()=>0));assert.equal(v4.a.energy,0);for(let i=0;i<90;i++)step(v4,1/60,()=>.99);assert.equal(v4.a.hits,2);assert.equal(v4.a.score,4);assert(v4.events.filter(e=>e.type==='wind').length===2);
+for(let [kind,cost] of [['basicHold',25],['powerHold',50],['spinHold',90],['punchHold',20],['dodgeHold',15]]){let q=match();q.a.energy=cost-1;assert(!action(q,'a',kind));q.a.energy=cost;assert(action(q,'a',kind));assert.equal(q.a.energy,0)}
+const q=match();q.a.energy=15;assert(action(q,'a','dodge'));step(q,.2);assert(action(q,'a','dodgeHold'));assert(q.a.dodge>.3);assert.equal(q.a.energy,0);
+console.log('V4: combo strikes, per-strike events, energy gates, switch/collision, backstep passed');
