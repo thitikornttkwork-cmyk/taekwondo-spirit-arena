@@ -1,4 +1,4 @@
-# TAEKWONDO: SPIRIT ARENA — V4
+# TAEKWONDO: SPIRIT ARENA — V5
 
 An original browser-based 3D taekwondo fighting game.
 

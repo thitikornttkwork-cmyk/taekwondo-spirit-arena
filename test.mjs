@@ -8,3 +8,13 @@ const v4=match(10);v4.a.x=-.5;v4.b.x=.5;assert(action(v4,'a','switch'));assert(v
 for(let [kind,cost] of [['basicHold',25],['powerHold',50],['spinHold',90],['punchHold',20],['dodgeHold',15]]){let q=match();q.a.energy=cost-1;assert(!action(q,'a',kind));q.a.energy=cost;assert(action(q,'a',kind));assert.equal(q.a.energy,0)}
 const q=match();q.a.energy=15;assert(action(q,'a','dodge'));step(q,.2);assert(action(q,'a','dodgeHold'));assert(q.a.dodge>.3);assert.equal(q.a.energy,0);
 console.log('V4: combo strikes, per-strike events, energy gates, switch/collision, backstep passed');
+import {arenaLayout,cameraFrame} from './dist/layout.mjs';
+for(const [width,height] of [[320,568],[390,844],[430,932],[568,320],[844,390],[932,430],[768,1024],[1024,768],[1366,1024],[1920,1080]]){
+ const portrait=height>=width;
+ const l=arenaLayout({width,height,headerBottom:50,hudBottom:125,controlsTop:height-(portrait?155:110),inMatch:true});
+ assert(l.top>=0 && l.bottom>=0 && height-l.top-l.bottom>=90);
+ if(portrait)assert(height-l.bottom<=height-155);
+ const cam=cameraFrame(width,height-l.top-l.bottom,-4.6,4.6,portrait);
+ assert(Number.isFinite(cam.distance)&&cam.distance>0&&cam.center===0);
+}
+console.log('V5 responsive layout and framing: 10 viewport sizes passed');
