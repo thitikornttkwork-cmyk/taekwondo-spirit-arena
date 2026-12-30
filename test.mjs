@@ -28,9 +28,30 @@ vm.sync({role:'a',state:online,ack:1},100);assert.equal(vm.visual.a.act,null);
 assert(!vm.predict('b','toString'));
 console.log('V6 local visual prediction, acknowledgement reconciliation and no speculative scoring passed');
 import {ELEMENTS} from './dist/engine.mjs';
+const expected={lightning:7,ice:4,fire:5,light:6,wind:8};const signatures=new Set();
 for(const key of Object.keys(ELEMENTS)){
- const a=match();a.a.element=key;a.a.x=-.75;a.b.x=.75;a.a.energy=99;assert(!action(a,'a','ultimate'));a.a.energy=100;assert(action(a,'a','ultimate',()=>.8));assert.equal(a.a.energy,0);assert.equal(a.a.act.strikes.length,5);assert.equal(a.a.act.ultimate,key);assert(a.events.some(e=>e.type==='ultimate'&&e.element===key));for(let i=0;i<225;i++)step(a,1/60,()=>.99);assert.equal(a.a.hits,5);assert.equal(a.a.energy,0);assert.equal(a.events.filter(e=>e.type==='hit'&&e.ultimate===key).length,5);
+ const a=match();a.a.element=key;a.a.x=-.75;a.b.x=.75;a.a.energy=99;assert(!action(a,'a','ultimate'));a.a.energy=100;assert(action(a,'a','ultimate',()=>.8));assert.equal(a.a.energy,0);assert.equal(a.a.act.strikes.length,expected[key]);assert.equal(a.a.act.ultimate,key);
+ signatures.add(a.a.act.strikes.map(m=>m.name+':'+m.wind.toFixed(2)).join('|'));assert.equal(a.a.act.strikes.reduce((sum,m)=>sum+m.scoreValue,0),14);
+ assert(a.events.some(e=>e.type==='ultimate'&&e.element===key&&e.count===expected[key]));for(let i=0;i<400;i++)step(a,1/60,()=>.99);assert.equal(a.a.hits,expected[key]);assert.equal(a.a.energy,0);assert.equal(a.a.score,14);assert.equal(a.events.filter(e=>e.type==='hit'&&e.ultimate===key).length,expected[key]);
 }
-const guarded=match();guarded.a.x=-.7;guarded.b.x=.7;guarded.a.energy=100;guarded.a.element='fire';action(guarded,'a','ultimate',()=>.8);for(let i=0;i<42;i++)step(guarded,1/60,()=>.99);assert.equal(guarded.a.hits,1);assert(guarded.b.stun>0);assert(action(guarded,'b','guard'));for(let i=0;i<45;i++)step(guarded,1/60,()=>.99);assert.equal(guarded.b.blocks,1);assert.equal(guarded.a.hits,1);for(let i=0;i<125;i++)step(guarded,1/60,()=>.99);assert(guarded.a.hits>1);
-const auto=match();auto.a.x=-.7;auto.b.x=.7;auto.a.energy=100;action(auto,'a','ultimate',()=>.8);for(let i=0;i<210;i++)step(auto,1/60,()=>0);assert.equal(auto.b.blocks,5);assert.equal(auto.a.score,0);
-console.log('V10 elemental ultimate: 5 themes, 100 energy, 5 independently resolved hits, manual block after a hit, automatic block passed');
+assert.equal(signatures.size,5);
+const guarded=match();guarded.a.x=-.7;guarded.b.x=.7;guarded.a.energy=100;guarded.a.element='fire';action(guarded,'a','ultimate',()=>.8);for(let i=0;i<40;i++)step(guarded,1/60,()=>.99);assert.equal(guarded.a.hits,1);assert(guarded.b.stun>0);assert(action(guarded,'b','guard'));for(let i=0;i<32;i++)step(guarded,1/60,()=>.99);assert.equal(guarded.b.blocks,1);assert.equal(guarded.a.hits,1);for(let i=0;i<300;i++)step(guarded,1/60,()=>.99);assert(guarded.a.hits>1);
+const auto=match();auto.a.x=-.7;auto.b.x=.7;auto.a.energy=100;action(auto,'a','ultimate',()=>.8);for(let i=0;i<400;i++)step(auto,1/60,()=>0);assert.equal(auto.b.blocks,7);assert.equal(auto.a.score,0);
+const body=match();body.a.x=-.7;body.b.x=.7;action(body,'a','basic',()=>0);step(body,.45,()=>.70);assert.equal(body.b.blocks,1);
+const head=match();head.a.x=-.7;head.b.x=.7;action(head,'a','basic',()=>.9);step(head,.61,()=>.52);assert.equal(head.b.blocks,1);
+const ultimateBlock=match();ultimateBlock.a.x=-.7;ultimateBlock.b.x=.7;ultimateBlock.a.energy=100;action(ultimateBlock,'a','ultimate',()=>.8);step(ultimateBlock,.52,()=>.77);assert.equal(ultimateBlock.b.blocks,1);
+console.log('V11 unique 4–8-strike elemental sequences, equal 14-point potential, stronger auto block and manual defense passed');
+
+for (const discipline of ['ninja','judo']) {
+ for (const kind of ['basic','power','spin','punch','basicHold','powerHold','spinHold','punchHold']) {
+  const m=match();m.a.discipline=discipline;m.a.x=0;m.b.x=1;m.a.energy=100;
+  assert(action(m,'a',kind,()=>.99));if(discipline==='judo')assert(['throw','grip'].includes(m.a.act.kind));
+  for(let i=0;i<200;i++)step(m,.016,()=>.99);assert(m.a.hits>0);
+  if(discipline==='judo'&&!['punch','punchHold'].includes(kind))assert(m.b.penalties>0)
+ }
+ for(const key of ['lightning','ice','fire','light','wind']){
+  const m=match();m.a.discipline=discipline;m.a.element=key;m.a.energy=100;m.a.x=0;m.b.x=1;
+  assert(action(m,'a','ultimate',()=>.99));for(let i=0;i<380;i++)step(m,.016,()=>.99);assert(m.a.hits>=4)
+ }
+}
+console.log('V12 Ninja and Judo: 16 regular/hold attacks and ten elemental combos passed');
