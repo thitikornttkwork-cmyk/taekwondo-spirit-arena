@@ -37,3 +37,7 @@ Original compact stadium background and selectable Moonlit Dojang; compact broad
 
 ## V9 Elite Pro
 New competition models with licensed CC0 detailed faces, original fitted dobok, segmented chest plates, open-face headguards, wrist and shin protection. Optimized meshes and textures; existing rig, combat, and multiplayer scoring retained.
+
+## V10 Elemental Spirit
+Five selectable elemental themes with shared scoring rules, five-strike ultimate at 100 Spirit, independently blockable and dodgeable strikes, manual guard (U), ultimate (O), side-specific illustrated move cards and browser voice callouts. Training starts with and replenishes full Spirit. Pause/resume preserves local state; online menu keeps connection open and does not pause the match clock. The elemental look uses revised material accents and lightweight aura effects on the V9 rig, not five new meshes. Thai speech depends on browser voice support (English fallback).
+The V10 default model revision includes sculpted swept anime hair and an exposed face in place of the bulky helmet, sharper face textures, fitted chest panels and slimmer shin pads. Competition fantasy styling is not a safety-equipment simulation.

@@ -27,3 +27,10 @@ vm.sync({role:'a',state:online,ack:0},100);assert(vm.visual.a.act);
 vm.sync({role:'a',state:online,ack:1},100);assert.equal(vm.visual.a.act,null);
 assert(!vm.predict('b','toString'));
 console.log('V6 local visual prediction, acknowledgement reconciliation and no speculative scoring passed');
+import {ELEMENTS} from './dist/engine.mjs';
+for(const key of Object.keys(ELEMENTS)){
+ const a=match();a.a.element=key;a.a.x=-.75;a.b.x=.75;a.a.energy=99;assert(!action(a,'a','ultimate'));a.a.energy=100;assert(action(a,'a','ultimate',()=>.8));assert.equal(a.a.energy,0);assert.equal(a.a.act.strikes.length,5);assert.equal(a.a.act.ultimate,key);assert(a.events.some(e=>e.type==='ultimate'&&e.element===key));for(let i=0;i<225;i++)step(a,1/60,()=>.99);assert.equal(a.a.hits,5);assert.equal(a.a.energy,0);assert.equal(a.events.filter(e=>e.type==='hit'&&e.ultimate===key).length,5);
+}
+const guarded=match();guarded.a.x=-.7;guarded.b.x=.7;guarded.a.energy=100;guarded.a.element='fire';action(guarded,'a','ultimate',()=>.8);for(let i=0;i<42;i++)step(guarded,1/60,()=>.99);assert.equal(guarded.a.hits,1);assert(guarded.b.stun>0);assert(action(guarded,'b','guard'));for(let i=0;i<45;i++)step(guarded,1/60,()=>.99);assert.equal(guarded.b.blocks,1);assert.equal(guarded.a.hits,1);for(let i=0;i<125;i++)step(guarded,1/60,()=>.99);assert(guarded.a.hits>1);
+const auto=match();auto.a.x=-.7;auto.b.x=.7;auto.a.energy=100;action(auto,'a','ultimate',()=>.8);for(let i=0;i<210;i++)step(auto,1/60,()=>0);assert.equal(auto.b.blocks,5);assert.equal(auto.a.score,0);
+console.log('V10 elemental ultimate: 5 themes, 100 energy, 5 independently resolved hits, manual block after a hit, automatic block passed');
