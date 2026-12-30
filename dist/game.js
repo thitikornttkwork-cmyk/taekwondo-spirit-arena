@@ -1,10 +1,10 @@
 import * as T from './three.module.min.js';
-import {match,action,step,bot,COST,COMBOS,ELEMENTS,elementKey,DISCIPLINES,disciplineKey} from './engine.mjs?v=13.1';
-import {ArenaNetwork} from './network.js?v=13.1';
-import {VisualMatch} from './prediction.mjs?v=13.1';
-import {loadAthletes,makeAthlete,configureAthlete,animateAthlete} from './anime.js?v=13.1';
+import {match,action,step,bot,COST,COMBOS,ELEMENTS,elementKey,DISCIPLINES,disciplineKey} from './engine.mjs?v=13.2';
+import {ArenaNetwork} from './network.js?v=13.2';
+import {VisualMatch} from './prediction.mjs?v=13.2';
+import {loadAthletes,makeAthlete,configureAthlete,animateAthlete} from './anime.js?v=13.2';
 import {arenaLayout,cameraFrame} from './layout.mjs';
-import {makeSoftware} from './soft.js?v=13.1';
+import {makeSoftware} from './soft.js?v=13.2';
 const $=id=>document.getElementById(id),ui={};for(let id of ['nameA','nameB','scoreA','scoreB','energyA','energyB','numA','numB','statusA','statusB','timer','modeLabel','round','callout','feed','overlay','setup','result','resultText','notice','playerName','difficulty','duration'])ui[id]=$(id);
 let net=null,onlineRole=null,lastEvent=0,onlineReady=false,visualMatch=null,displayState=null,lastHud=0,qualityFrames=0,qualityStart=performance.now();
 let paused=false,element='lightning',protocol=12,dialogueTimer=null,cardTimers={},lastSpeech=-Infinity;let discipline='tkd',opponentDiscipline='mixed';let gender='male',uniform='white',variant='classic',hitstop=0,mode='career',level=0,state=match(),running=false,training=false,keys=new Set(),touchMove=0,callTimer=0,fx=[],last=performance.now(),audioOn=true,ac,music,shake=0,round=1;
