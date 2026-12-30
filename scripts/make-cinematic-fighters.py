@@ -108,7 +108,7 @@ def build(file):
   a,b,c=H(side+'_UpperLeg'),H(side+'_LowerLeg'),H(side+'_Foot')
   u=side+'_UpperLeg';l=side+'_LowerLeg'
   rings=[]
-  for t,fac in [(0,1.08),(.12,1.10),(.28,1.04),(.49,.93),(.68,.81),(.88,.78),(1,.77),(1.11,.74),(1.26,.86),(1.45,.84),(1.66,.69),(1.84,.61),(1.94,.58)]:
+  for t,fac in [(0,1.08),(.12,1.10),(.28,1.04),(.49,.93),(.68,.81),(.88,.78),(1,.77),(1.11,.74),(1.26,.86),(1.45,.84),(1.66,.69),(1.84,.61),(1.985,.58)]:
    p=a.lerp(b,min(t,1)) if t<=1 else b.lerp(c,t-1)
    r=(.084 if female else .093)*fac;w=blend(u,l,max(0,min(1,(t-.8)/.36)))
    if t<.2:w=blend('C_Hips',u,.55+t*2)
@@ -124,7 +124,22 @@ def build(file):
   foot=H(side+'_Foot');toe=H(side+'_ToeBase');center=(foot+toe)/2+Vector((0,.012,-.040))
   ell('Instep guard '+side,center,.052 if female else .060,.111,.039,dark,W(side+'_Foot'),24,10)
   ell('Toe grip '+side,toe+Vector((0,.029,-.007)),.044,.043,.021,skin,W(side+'_ToeBase'),20,8)
-  ell('Judo bare foot '+side,center,.049 if female else .057,.106,.032,bare,W(side+'_Foot'),28,14)
+  # Anatomical joined ankle collar, heel, instep and toe box, with smooth skinned topology.
+  for skinmat,tag in [(bare,'Judo'),(dark,'Sport')]:
+   ar=.040 if female else .046
+   tube(tag+' ankle '+side,[(foot+Vector((0,0,.044)),ar*.97,ar*.93,blend(l,side+'_Foot',.28)),(foot+Vector((0,0,.011)),ar*.96,ar*.94,blend(l,side+'_Foot',.65)),(foot+Vector((0,0,-.034)),ar,ar*1.03,W(side+'_Foot'))],skinmat,N=24)
+  forward=toe-foot;forward.z=0;forward.normalize();lateral=Vector((-forward.y,forward.x,0))
+  vs=[];ws=[];faces=[];N=24
+  # Rounded heel, broad ball, taper at toe. Sole stays low with a sculpted rising instep.
+  for ti,(along,wid,height) in enumerate([(-.052,.022,.025),(-.037,.042,.045),(-.006,.048,.055),(.035,.050,.047),(.075,.056,.031),(.110,.051,.024),(.132,.031,.019),(.142,.012,.012)]):
+   for j in range(N):
+    ang=2*pi*j/N;v=foot+forward*along+lateral*(cos(ang)*wid*(.91 if female else 1))
+    v.z=foot.z-.057+max(-.014,sin(ang)*height)
+    vs.append(v);ws.append(blend(side+'_Foot',side+'_ToeBase',max(0,min(1,(along-.065)/.075))))
+  for i in range(7):
+   for j in range(N):faces.append((i*N+j,i*N+(j+1)%N,(i+1)*N+(j+1)%N,(i+1)*N+j))
+  faces.extend([tuple(range(N-1,-1,-1)),tuple(7*N+j for j in range(N))])
+  make('Judo shaped foot '+side,vs,faces,ws,bare)
   ell('Instep color crest '+side,center+Vector((0,.015,.028)),.040,.066,.014,guard,W(side+'_Foot'),18,8)
   a,b,c=H(side+'_UpperArm'),H(side+'_LowerArm'),H(side+'_Hand');u=side+'_UpperArm';l=side+'_LowerArm'
   rings=[]
