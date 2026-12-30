@@ -1,0 +1,224 @@
+# Original competition equipment on the CC0 VRoid athlete head and rig.
+import bpy, math, os, bmesh
+from mathutils import Vector
+from math import sin, cos, pi
+src=os.environ.get('TKD_RIG_SOURCE','/workspace/scratch/51252496142a/haneul-world/assets-source')
+out=os.environ.get('TKD_MODEL_OUT','/tmp/tkd-elite');os.makedirs(out,exist_ok=True)
+def material(name,col,rough=.65,metal=0):
+ m=bpy.data.materials.new(name);m.diffuse_color=(*col,1);m.use_nodes=True
+ p=m.node_tree.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=(*col,1);p.inputs['Roughness'].default_value=rough;p.inputs['Metallic'].default_value=metal
+ return m
+def build(file):
+ bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.import_scene.gltf(filepath=f'{src}/{file}.glb')
+ arm=next(o for o in bpy.data.objects if o.type=='ARMATURE');arm.name='EliteAthleteRig'
+ female=file=='shino';bones=arm.data.bones
+ def H(name):return arm.matrix_world@bones['J_Bip_'+name].head_local
+ hip=H('C_Hips');head=H('C_Head');neck=H('C_Neck');sh=H('R_UpperArm');wr=H('R_Hand'); mid=H('C_Chest').z
+ # Preserve detailed original face and skin at wrists/neck only. Hair replaced by fitted helmet + sculpted swept fringe.
+ body=next(o for o in bpy.data.objects if o.name=='Body')
+ bm=bmesh.new();bm.from_mesh(body.data);kill=[]
+ for f in bm.faces:
+  mat=body.data.materials[f.material_index].name;c=sum((body.matrix_world@v.co for v in f.verts),Vector())/len(f.verts)
+  if 'SKIN' not in mat or not (abs(c.x)>abs(wr.x)-.018 or c.z>neck.z-.025):kill.append(f)
+ bmesh.ops.delete(bm,geom=kill,context='FACES');bm.to_mesh(body.data);bm.free();body.data.update()
+ for o in list(bpy.data.objects):
+  if o.type=='MESH' and (o.name.startswith('Hair') or o.name.startswith('Icosphere')):bpy.data.objects.remove(o,do_unlink=True)
+ # Retain face color textures; cap resolution and discard expression targets except blinking.
+ for ob in [o for o in bpy.data.objects if o.type=='MESH']:
+  if ob.data.shape_keys:
+   for k in list(ob.data.shape_keys.key_blocks)[1:][::-1]:
+    if 'blink' not in k.name.lower():ob.shape_key_remove(k)
+ for image in bpy.data.images:
+  if image.size[0]>256 or image.size[1]>256:
+   factor=256/max(image.size);image.scale(max(1,round(image.size[0]*factor)),max(1,round(image.size[1]*factor)))
+   try:image.pack()
+   except:pass
+ cloth=material('DOBOK_FABRIC',(.52,.59,.67));seam=material('DOBOK_SEAM',(.16,.20,.28));black=material('BLACK_BELT',(.015,.021,.033))
+ guard=material('HOGU_COLOR',(.025,.19,.58),.35,.08);dark=material('HOGU_SHELL',(.035,.052,.079),.43,.13)
+ rim=material('HOGU_RIM',(.19,.26,.34),.42,.12);bright=material('HOGU_EDGE',(.60,.69,.81),.34,.15)
+ gold=material('DAN_STITCH',(.67,.37,.095),.38,.08);hair=material('ELITE_HAIR',(.020,.023,.036) if not female else (.064,.028,.040))
+ skin=material('ELITE_SKIN',(.64,.39,.27) if not female else (.82,.52,.39))
+ def W(k):return {k:1}
+ def blend(a,b,t):return {a:1-t,b:t}
+ def make(name,v,f,w,mat):
+  me=bpy.data.meshes.new(name);me.from_pydata(v,[],f);me.update();o=bpy.data.objects.new(name,me);bpy.context.collection.objects.link(o);o.data.materials.append(mat)
+  groups={}
+  for i,d in enumerate(w):
+   for k,n in d.items():
+    if n<.001:continue
+    if k not in groups:groups[k]=o.vertex_groups.new(name='J_Bip_'+k)
+    groups[k].add([i],n,'REPLACE')
+  mod=o.modifiers.new('Skin','ARMATURE');mod.object=arm;o.parent=arm
+  for p in me.polygons:p.use_smooth=True
+  return o
+ def tube(name,rings,mat,axes='z',N=28,fold=.0):
+  vs=[];fs=[];ws=[]
+  for i,(c,rx,ry,w) in enumerate(rings):
+   for j in range(N):
+    a=j*2*pi/N
+    r=1+fold*(sin(3*a+i*.73)+.50*sin(7*a-i*.8)+.25*cos(11*a+i))
+    v=Vector((rx*cos(a),ry*sin(a),0)) if axes=='z' else Vector((0,rx*cos(a),ry*sin(a)))
+    vs.append(c+v*r);ws.append(w)
+  for i in range(len(rings)-1):
+   for j in range(N):fs.append((i*N+j,i*N+(j+1)%N,(i+1)*N+(j+1)%N,(i+1)*N+j))
+  fs.extend([tuple(range(N-1,-1,-1)),tuple((len(rings)-1)*N+j for j in range(N))])
+  if axes=='x' and rings[-1][0].x<rings[0][0].x or axes=='z' and rings[-1][0].z<rings[0][0].z:fs=[tuple(reversed(f)) for f in fs]
+  return make(name,vs,fs,ws,mat)
+ def ell(name,c,rx,ry,rz,mat,w,N=20,M=12):
+  v=[];f=[];ws=[]
+  for i in range(M+1):
+   t=pi*i/M
+   for j in range(N):
+    a=2*pi*j/N;v.append(c+Vector((rx*sin(t)*cos(a),ry*sin(t)*sin(a),rz*cos(t))));ws.append(w)
+  for i in range(M):
+   for j in range(N):f.append((i*N+j,(i+1)*N+j,(i+1)*N+(j+1)%N,i*N+(j+1)%N))
+  return make(name,v,f,ws,mat)
+ def ribbon(name,points,width,mat,w):
+  vs=[];fs=[];ws=[]
+  for i,p in enumerate(points):
+   d=points[min(i+1,len(points)-1)]-points[max(0,i-1)];d.normalize();off=Vector((d.z,0,-d.x))*width
+   vs.extend([p+off,p-off]);ws.extend([w,w])
+   if i:fs.append((2*i-2,2*i-1,2*i+1,2*i))
+  o=make(name,vs,fs,ws,mat)
+  return o
+ # Fitted, tapered dobok with athletic shoulder and waist shapes.
+ z=hip.z;S=sh.z;Z=neck.z;waist=z+.055;width=abs(sh.x)+(.050 if female else .055);depth=.087 if female else .101
+ def ring(h,x,y,w):return(Vector((0,.012,h)),x,y,w)
+ tube('Fitted dobok jacket',[ring(z-.10,width*.77,depth*1.05,W('C_Hips')),ring(z-.045,width*.74,depth*1.02,W('C_Hips')),ring(waist,width*.68,depth,blend('C_Hips','C_Spine',.5)),ring(mid-.035,width*.82,depth*1.03,W('C_Spine')),ring(mid+.025,width*.99,depth*1.12,W('C_Chest')),ring(S-.015,width*1.05,depth*1.02,W('C_UpperChest')),ring(S+.018,width*.87,depth*.92,W('C_UpperChest')),ring(Z+.001,.053,.060,W('C_UpperChest'))],cloth,fold=.024)
+ tube('Waist and hips',[ring(z-.16,width*.76,depth*1.0,W('C_Hips')),ring(z-.065,width*.86,depth*1.05,W('C_Hips')),ring(z+.02,width*.72,depth*.96,W('C_Hips'))],cloth,fold=.025)
+ for side in ['L','R']:
+  sig=1 if side=='R' else -1
+  a,b,c=H(side+'_UpperLeg'),H(side+'_LowerLeg'),H(side+'_Foot')
+  u=side+'_UpperLeg';l=side+'_LowerLeg'
+  rings=[]
+  for t,fac in [(0,1.08),(.12,1.10),(.28,1.04),(.49,.93),(.68,.81),(.88,.78),(1,.77),(1.11,.74),(1.26,.86),(1.45,.84),(1.66,.69),(1.84,.61),(1.94,.58)]:
+   p=a.lerp(b,min(t,1)) if t<=1 else b.lerp(c,t-1)
+   r=(.095 if female else .105)*fac;w=blend(u,l,max(0,min(1,(t-.8)/.36)))
+   if t<.2:w=blend('C_Hips',u,.55+t*2)
+   rings.append((p+Vector((0,.008,0)),r,r*.99,w))
+  tube('Tailored dobok trouser '+side,rings,cloth,fold=.045)
+  # shin shell, thin fitted padding with colored trim.
+  p0=b.lerp(c,.22);p1=b.lerp(c,.78);p2=b.lerp(c,.83)
+  r=.090 if female else .100
+  tube('Shin protector '+side,[(p0,r*.92,r*.90,W(l)),(b.lerp(c,.36),r*1.06,r,W(l)),(p1,r*.80,r*.78,W(l)),(p2,r*.78,r*.76,W(l))],dark,N=24)
+  for t in [.23,.75]:
+   p=b.lerp(c,t);tube('Shin binding '+side+str(t),[(p+Vector((0,0,.008)),r*1.01,r*.98,W(l)),(p-Vector((0,0,.008)),r*1.01,r*.98,W(l))],guard,N=20)
+  # feet use a sculpted low-profile instep/sole, not balls.
+  foot=H(side+'_Foot');toe=H(side+'_ToeBase');center=(foot+toe)/2+Vector((0,.012,-.040))
+  ell('Instep guard '+side,center,.052 if female else .060,.111,.039,dark,W(side+'_Foot'),24,10)
+  ell('Toe grip '+side,toe+Vector((0,.029,-.007)),.044,.043,.021,skin,W(side+'_ToeBase'),20,8)
+  ell('Instep color crest '+side,center+Vector((0,.015,.028)),.040,.066,.014,guard,W(side+'_Foot'),18,8)
+  a,b,c=H(side+'_UpperArm'),H(side+'_LowerArm'),H(side+'_Hand');u=side+'_UpperArm';l=side+'_LowerArm'
+  rings=[]
+  for t,fac in [(0,1.12),(.12,1.05),(.35,.98),(.62,.89),(.84,.79),(1,.76),(1.20,.76),(1.40,.70),(1.58,.62),(1.72,.59),(1.84,.57)]:
+   p=a.lerp(b,min(t,1)) if t<=1 else b.lerp(c,t-1)
+   r=(.066 if female else .075)*fac;w=blend(u,l,max(0,min(1,(t-.78)/.38)))
+   if t<.14:w=blend('C_UpperChest',u,.66+t*2)
+   rings.append((p,r,r*.98,w))
+  tube('Fitted sleeve '+side,rings,cloth,'x',fold=.035)
+  r=.056 if female else .064
+  tube('Forearm pad '+side,[(b.lerp(c,.28),r*1.12,r*1.10,W(l)),(b.lerp(c,.43),r*1.2,r*1.1,W(l)),(b.lerp(c,.82),r*.91,r*.87,W(l)),(b.lerp(c,.89),r*.87,r*.86,W(l))],dark,'x',24)
+  tube('Forearm trim '+side,[(b.lerp(c,.81),r*1.02,r*.99,W(l)),(b.lerp(c,.87),r*1.02,r*.99,W(l))],guard,'x',22)
+  hand=H(side+'_Hand')
+  ell('Fingerless knuckle glove '+side,hand+Vector((sig*.038,-.005,.006)),.057,.038,.025,dark,W(side+'_Hand'),20,10)
+  ell('Knuckle shield '+side,hand+Vector((sig*.053,-.014,.018)),.039,.028,.014,guard,W(side+'_Hand'),20,8)
+ # Hogu: contoured shell, contrasting segmented plates, pronounced reinforced edges.
+ lower=waist+.049;upper=S-.048
+ chestw=width*.98;chestd=depth*1.25
+ tube('Hogu dark core',[ring(lower,chestw*.79,chestd*.95,W('C_Spine')),ring(lower+.025,chestw*.88,chestd,W('C_Spine')),ring(mid-.025,chestw*1.01,chestd*1.13,W('C_Chest')),ring(mid+.035,chestw*1.04,chestd*1.14,W('C_Chest')),ring(upper,chestw*.94,chestd*1.04,W('C_UpperChest'))],dark,N=44)
+ # Curved plates wrap front and back, fitted to core with separated segments.
+ def plate(name,z0,z1,x0,x1,front,mat,weight,depth_offset=0):
+  v=[];f=[];w=[];N=22;M=4
+  for i in range(M+1):
+   t=i/M;zz=z0+(z1-z0)*t
+   for j in range(N+1):
+    u=j/N;xx=x0+(x1-x0)*u;norm=xx/chestw
+    yy=(chestd*1.15*math.sqrt(max(.10,1-norm*norm)) + .012+depth_offset)*(1 if front else -1)+.012
+    # subtle cushion bulge
+    yy+=(1 if front else -1)*.010*sin(pi*u)*sin(pi*t)
+    v.append(Vector((xx,yy,zz)));w.append(weight)
+  for i in range(M):
+   for j in range(N):
+    k=i*(N+1)+j;f.append((k,k+N+1,k+N+2,k+1) if front else (k,k+1,k+N+2,k+N+1))
+  ob=make(name,v,f,w,mat);return ob
+ for front in [True,False]:
+  length=upper-lower
+  for i in range(4):
+   z0=lower+length*i/4+.008;z1=lower+length*(i+1)/4-.007;wid=chestw*(.79+.10*sin(pi*(i+1)/5))
+   plate('Padded hogu panel '+str(front)+str(i),z0,z1,-wid,wid,front,guard,W('C_Chest' if i>0 else 'C_Spine'))
+   plate('Reflective panel seam '+str(front)+str(i),z1-.006,z1,-wid*.87,wid*.87,front,bright,W('C_Chest' if i>0 else 'C_Spine'),.009)
+  for sig in [-1,1]:
+   x=sig*chestw*.94
+   ribbon('Shoulder harness '+str(front)+str(sig),[Vector((x, (.09 if front else -.09),upper-.007)),Vector((x*.75,(.055 if front else -.055),S+.018)),Vector((x*.64,(.035 if front else -.035),S+.024))],.019,dark,W('C_UpperChest'))
+ # V collar and black belt, raised gold dan stripes.
+ for sig in [-1,1]:
+  ribbon('V collar '+str(sig),[Vector((sig*.046,.066,Z+.001)),Vector((sig*.078,depth*.90,S+.004)),Vector((0,depth*1.14,mid+.056))],.018,black,W('C_UpperChest'))
+ beltz=waist-.006
+ tube('Black belt',[ring(beltz-.022,width*.76,depth*1.15,W('C_Hips')),ring(beltz+.027,width*.76,depth*1.15,W('C_Hips'))],black,N=32)
+ ell('Belt knot',Vector((0,depth*1.20,beltz)),.052,.027,.035,black,W('C_Hips'),20,10)
+ for sig in [-1,1]:
+  path=[Vector((sig*.02,depth*1.18,beltz)),Vector((sig*.047,depth*1.22,beltz-.09)),Vector((sig*.068,depth*1.13,beltz-.19))]
+  ribbon('Belt tail '+str(sig),path,.019,black,W('C_Hips'))
+  for i in range(2):
+   y=path[-1].y+.002;zz=path[-1].z+.018+i*.013
+   ribbon('Dan stitch '+str(sig)+str(i),[Vector((sig*.05,y,zz)),Vector((sig*.085,y,zz))],.003,gold,W('C_Hips'))
+ # Helmet crown: sculpted open face with peak, contoured ear pads and vents.
+ # Head bone is below forehead; measured raw face has 0.235m height.
+ hx,hy,hz=head;hr=.116;hd=.121;center=Vector((hx,hy-.008,hz+.103))
+ v=[];f=[];w=[];N=48;M=17
+ for i in range(M+1):
+  u=i/M
+  for j in range(N):
+   angle=2*pi*j/N;fr=max(0,sin(angle));limit=2.11-1.08*fr**1.7
+   t=.018+(limit-.018)*u
+   shape=1+.025*cos(angle*4)
+   v.append(center+Vector((hr*sin(t)*cos(angle)*shape,hd*sin(t)*sin(angle)*shape,.141*cos(t))));w.append(W('C_Head'))
+ for i in range(M):
+  for j in range(N):f.append((i*N+j,(i+1)*N+j,(i+1)*N+(j+1)%N,i*N+(j+1)%N))
+ make('Open face safety helmet',v,f,w,guard)
+ for sig in [-1,1]:
+  # sculpted layered ear protector with indentation and hardware.
+  e=Vector((hx+sig*.107,hy+.004,hz+.052))
+  ell('Ear guard '+str(sig),e,.027,.057,.064,dark,W('C_Head'),24,12)
+  ell('Ear pad '+str(sig),e+Vector((sig*.016,.005,.0)),.015,.043,.048,guard,W('C_Head'),20,10)
+  for dy,dz in [(-.016,.014),(.012,.014),(-.016,-.014),(.012,-.014)]:
+   ell('Vent '+str(sig)+str(dy)+str(dz),e+Vector((sig*.029,dy,dz)),.004,.006,.006,dark,W('C_Head'),12,6)
+  ribbon('Cheek soft strap '+str(sig),[e+Vector((0,.042,-.021)),Vector((hx+sig*.080,hy+.072,hz-.014)),Vector((hx+sig*.039,hy+.062,hz-.045))],.008,dark,W('C_Head'))
+ # contrasting lightweight brow peak and sculpted swept fringe, with visible anime eyes.
+ for i in range(7):
+  x=-.080+i*.026
+  ell('Crown vent '+str(i),Vector((hx+x,hy+.084,hz+.189-abs(x)*.28)),.005,.009,.003,dark,W('C_Head'),12,6)
+  # Slim strand shape, not inflated spheres.
+  pts=[(x*.8,.072,.196),(x,.097,.162),(x+.015,.104,.139-abs(x)*.14)]
+  vv=[];ff=[];ww=[];K=10
+  for k,(x1,y1,z1) in enumerate(pts):
+   width=[.008,.018,.0015][k];dep=[.004,.012,.001][k]
+   for j in range(K):
+    angle=2*pi*j/K;vv.append(Vector((hx+x1+width*cos(angle),hy+y1+dep*sin(angle),hz+z1)));ww.append(W('C_Head'))
+  for k in range(2):
+   for j in range(K):ff.append((k*K+j,(k+1)*K+j,(k+1)*K+(j+1)%K,k*K+(j+1)%K))
+  make('Swept fringe '+str(i),vv,ff,ww,hair)
+ if female:
+  # segmented ponytail in rear; subtle curve and tapered tail.
+  for i in range(3):
+   x=(i-1)*.018
+   ell('Tied ponytail '+str(i),Vector((hx+x,hy-.139,hz+.056)),.026,.036,.067,hair,W('C_Head'),18,10)
+   ell('Ponytail lower '+str(i),Vector((hx+x*.65,hy-.152,hz-.035)),.018,.032,.071,hair,W('C_Head'),18,10)
+ # merge generated meshes by mat to keep draw calls low, recalc winding and normals.
+ groups={}
+ for ob in list(bpy.data.objects):
+  if ob.type=='MESH' and ob.data.materials and (ob.name not in ('Body','Face')):groups.setdefault(ob.data.materials[0].name,[]).append(ob)
+ for name,objs in groups.items():
+  bpy.ops.object.select_all(action='DESELECT')
+  for ob in objs:ob.select_set(True)
+  bpy.context.view_layer.objects.active=objs[0]
+  if len(objs)>1:bpy.ops.object.join()
+  o=bpy.context.object;bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(o.data);bm.free();o.data.update()
+  if len(o.data.polygons)>900 and name not in ('HOGU_COLOR','HOGU_SHELL','HOGU_EDGE'):
+   bpy.ops.object.select_all(action='DESELECT');o.select_set(True);bpy.context.view_layer.objects.active=o
+   d=o.modifiers.new('Mobile topology reduction','DECIMATE');d.ratio=.54
+   bpy.ops.object.modifier_move_up(modifier=d.name)
+   bpy.ops.object.modifier_apply(modifier=d.name)
+ # Delete unused texture data to avoid exporting original clothing.
+ bpy.ops.export_scene.gltf(filepath=f'{out}/{file}.glb',export_format='GLB',export_yup=True,export_animations=False,export_morph=True,export_image_quality=76)
+for file in ['fumi','shino']:build(file)

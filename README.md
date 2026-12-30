@@ -34,3 +34,6 @@ V6: original sculpted geometry using the CC0 skeleton, low-latency authoritative
 
 ## V8 Championship
 Original compact stadium background and selectable Moonlit Dojang; compact broadcast-style HUD and high-contrast controls; six generated foley cues (whoosh, kick, punch, block, fall, dodge), and lightweight impact animations. Default two athlete assets load first; legacy styles load on demand. Network/scoring protocol unchanged.
+
+## V9 Elite Pro
+New competition models with licensed CC0 detailed faces, original fitted dobok, segmented chest plates, open-face headguards, wrist and shin protection. Optimized meshes and textures; existing rig, combat, and multiplayer scoring retained.
