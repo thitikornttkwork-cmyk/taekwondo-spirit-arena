@@ -88,3 +88,30 @@ html,body,#game{touch-action:manipulation}#game:has(.overlay.hidden){touch-actio
 #latency{font-size:9px;color:#89e8c5;letter-spacing:0;white-space:nowrap}#latency[data-state=slow]{color:#ffd16b}#latency[data-state=lost]{color:#ff9595}
 @media (orientation:landscape) and (max-height:740px) and (min-width:950px){#game .panel h1{font-size:42px}#game .panel .eyebrow{font-size:9px}#game .panel .subtitle{font-size:12px}#game .panel button:not(.colors button){min-height:40px}#game .panel .colors button{width:34px;height:34px}}
 @media (orientation:portrait),(orientation:landscape) and (max-height:600px){#game .overlay{justify-content:center;background:#060b18a0}#game .panel{width:min(700px,100%)}}
+
+/* V8: Championship broadcast layout and original visual effects. */
+#game[data-stage=championship] #scene{background:#10213a url('championship.webp') center 65%/cover no-repeat}
+#game[data-stage=temple] #scene{background:#19233e url('temple.webp') center center/cover no-repeat}
+.hud{top:calc(var(--safe-t) + 51px);gap:6px;align-items:stretch}
+.hud .fighter{border:0;border-radius:5px;background:linear-gradient(135deg,#102c49f5,#111927f5);box-shadow:inset 0 3px #42ade9,0 5px 18px #0008;backdrop-filter:none}
+.hud .fighter.red{background:linear-gradient(225deg,#482034f5,#161927f5);box-shadow:inset 0 3px #f56583,0 5px 18px #0008}
+.identity strong{font-size:clamp(24px,3.8vw,42px);font-weight:950;font-variant-numeric:tabular-nums}
+.meter{border-radius:2px;height:7px;background:#ffffff22;margin:4px 0}.blue .meter i{background:linear-gradient(90deg,#2b9ce7,#8deeff)}.red .meter i{background:linear-gradient(90deg,#ffc1a3,#f64f7a)}
+.clock{border-radius:5px;background:#0b1525;border:1px solid #d6ae615e;backdrop-filter:none}.clock strong{font-weight:950}
+#game.in-match #feed{background:#081321c9;padding:2px 7px;border-radius:4px;max-width:max-content;margin:auto;color:#fff;text-shadow:none}
+#controls button{backdrop-filter:none;min-width:76px;border-radius:9px;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 22%,#081320),#0a1421);box-shadow:0 3px 0 #07101d,0 4px 9px #0007}
+#controls button[data-act=basic]{--accent:#66bdff}#controls button[data-act=power]{--accent:#ffce70}#controls button[data-act=spin]{--accent:#c2a3ff}
+#controls button[data-act=punch]{--accent:#ff8790}
+#controls button:disabled{opacity:.54}#controls button small{font-size:10px}
+#controls button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.impact{position:absolute;z-index:5;pointer-events:none;width:12px;height:12px;transform:translate(-50%,-50%);border-radius:50%;background:white;box-shadow:0 0 12px 6px white,0 0 24px 10px var(--spark);animation:impactcore .36s ease-out both}
+.impact:before{content:"";position:absolute;inset:-22px;border:3px solid var(--spark);border-radius:50%;box-shadow:0 0 9px var(--spark);animation:shockwave .36s ease-out both}
+.impact i{position:absolute;top:5px;left:5px;height:3px;width:var(--len);transform-origin:0 50%;background:linear-gradient(90deg,#fff,var(--spark),transparent);border-radius:100%;transform:rotate(var(--angle)) translateX(5px);animation:rayburst .32s ease-out both}
+.impact-block{box-shadow:0 0 6px 3px #fff,0 0 16px 5px #6cf}.impact-block:before{border-style:dashed;border-color:#a5ffff}
+.impact-punch:before{inset:-13px}.impact-fall{background:#c7c0b5;box-shadow:0 0 20px 8px #d8bd9555;transform:translate(-50%,-50%) scaleY(.3)}.impact-fall:before{inset:-30px;border-color:#ead2ac55}
+@keyframes impactcore{0%{opacity:1}70%{opacity:.8}100%{opacity:0}}
+@keyframes shockwave{0%{transform:scale(.2);opacity:1}100%{transform:scale(2.5);opacity:0}}
+@keyframes rayburst{0%{opacity:1;transform:rotate(var(--angle)) translateX(3px) scaleX(.6)}100%{opacity:0;transform:rotate(var(--angle)) translateX(42px) scaleX(.25)}}
+@media(orientation:portrait){#controls button{min-width:0;min-height:clamp(56px,8.5dvh,84px)}#controls button small{font-size:clamp(8px,2.15vw,11px)}.hud .fighter{padding:7px}}
+@media(orientation:landscape) and (max-width:1400px) and (pointer:coarse),(orientation:landscape) and (max-height:600px),(orientation:landscape) and (max-width:1180px){#controls button{min-width:0;min-height:clamp(44px,10.7dvh,76px)}#controls button small{font-size:clamp(8px,1.3vw,11px)}}
+@media(prefers-reduced-motion:reduce){.impact,.impact:before,.impact i{animation-duration:.13s}}

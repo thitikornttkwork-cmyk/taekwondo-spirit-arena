@@ -6,3 +6,5 @@ Three.js MIT license included separately.
 V4 Phoenix female alternative: Vita (CC0, original VRM metadata), adapted dobok, skinning and color styling. Source: https://github.com/madjin/vrm-samples
 
 V6 original characters: newly generated face, eyes, hair, hands, feet and dobok meshes, attached to the CC0 humanoid skeletons. Blender source: scripts/make-original-fighters.py. No third-party character meshes in the Original variants.
+
+V8 Championship stage: original AI-generated environment art. Combat foley: original generated isolated effects, edited for game timing.

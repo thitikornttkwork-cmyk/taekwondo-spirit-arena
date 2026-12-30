@@ -31,3 +31,6 @@ A/D or arrows to move; J basic kick, K power, L spin, I punch; Space dodge; Q si
 See `dist/ASSET-CREDITS.txt` and `dist/THREE-LICENSE.txt`. The runtime models are included. The Blender generator references its original local source models; those raw inputs are not part of this repository. The animation is procedural rather than motion capture.
 
 V6: original sculpted geometry using the CC0 skeleton, low-latency authoritative input acknowledgements, visual prediction and optional WebRTC input-preview data channel. WebRTC connectivity depends on NAT/firewalls; HTTP remains the authoritative fallback.
+
+## V8 Championship
+Original compact stadium background and selectable Moonlit Dojang; compact broadcast-style HUD and high-contrast controls; six generated foley cues (whoosh, kick, punch, block, fall, dodge), and lightweight impact animations. Default two athlete assets load first; legacy styles load on demand. Network/scoring protocol unchanged.
