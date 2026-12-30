@@ -55,3 +55,14 @@ for (const discipline of ['ninja','judo']) {
  }
 }
 console.log('V12 Ninja and Judo: 16 regular/hold attacks and ten elemental combos passed');
+
+const {motionProfile}=await import('./dist/motion.mjs');
+for(const motion of ['snap','hold','flow','precision','jump']){
+ const m={name:'Roundhouse',kind:'basic',motion,wind:.6,total:.96,t:0};
+ const start=motionProfile(m); assert.equal(start.extension,0);m.t=.6;
+ const contact=motionProfile(m); assert.equal(contact.extension,1);m.t=.96;
+ assert.equal(motionProfile(m).extension,0);
+}
+assert(motionProfile({name:'Roundhouse',kind:'basic',motion:'snap',t:.22,wind:.6,total:1}).extension>motionProfile({name:'Roundhouse',kind:'basic',motion:'hold',t:.22,wind:.6,total:1}).extension);
+assert(motionProfile({name:'Flying Kick',kind:'basic',motion:'jump',t:.4,wind:.6,total:1}).lift>0);
+console.log('V13 motion curves: impact, recovery, timing and jump passed');

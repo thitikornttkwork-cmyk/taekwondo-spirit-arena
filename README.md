@@ -47,3 +47,6 @@ No full-body aura or circular shockwaves. Restrained contact sparks, thinner tra
 
 ## V12 Martial Arts
 Selectable Taekwondo, Ninja (original unarmed fantasy discipline), and Judo (grips, sweeps and throws). Separate move pools and hold specials, close-range throw knockdowns, distinct elemental combo lists for each discipline, configurable bot opponent and online profile synchronization. Judo is an arcade abstraction, not a realistic sporting ruleset, and uses the existing rig with approximated throw poses.
+
+## V13 Cinematic athletes
+New Blender-generated clothing, garment weave textures, layered hair, fitted pads, dedicated judo overlapping lapels/bare feet and ninja wraps/sash, based on the existing CC0 facial geometry and humanoid rig. Re-authored procedural motion curves for windup, contact and recovery, grounded support foot, hip and trunk weight transfer, stance and jump timing. Software fallback cache includes discipline. No real-world motion capture or AAA character-scanning pipeline is claimed; the game still uses the same server protocol 12 and arcade collision timing.

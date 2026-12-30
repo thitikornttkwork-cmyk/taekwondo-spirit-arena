@@ -1,17 +1,17 @@
 import * as T from './three.module.min.js';
-import {match,action,step,bot,COST,COMBOS,ELEMENTS,elementKey,DISCIPLINES,disciplineKey} from './engine.mjs?v=12';
-import {ArenaNetwork} from './network.js?v=12';
-import {VisualMatch} from './prediction.mjs?v=12';
-import {loadAthletes,makeAthlete,configureAthlete,animateAthlete} from './anime.js?v=12';
+import {match,action,step,bot,COST,COMBOS,ELEMENTS,elementKey,DISCIPLINES,disciplineKey} from './engine.mjs?v=13';
+import {ArenaNetwork} from './network.js?v=13';
+import {VisualMatch} from './prediction.mjs?v=13';
+import {loadAthletes,makeAthlete,configureAthlete,animateAthlete} from './anime.js?v=13';
 import {arenaLayout,cameraFrame} from './layout.mjs';
-import {makeSoftware} from './soft.js?v=12';
+import {makeSoftware} from './soft.js?v=13';
 const $=id=>document.getElementById(id),ui={};for(let id of ['nameA','nameB','scoreA','scoreB','energyA','energyB','numA','numB','statusA','statusB','timer','modeLabel','round','callout','feed','overlay','setup','result','resultText','notice','playerName','difficulty','duration'])ui[id]=$(id);
 let net=null,onlineRole=null,lastEvent=0,onlineReady=false,visualMatch=null,displayState=null,lastHud=0,qualityFrames=0,qualityStart=performance.now();
 let paused=false,element='lightning',protocol=12,dialogueTimer=null,cardTimers={},lastSpeech=-Infinity;let discipline='tkd',opponentDiscipline='mixed';let gender='male',uniform='white',variant='classic',hitstop=0,mode='career',level=0,state=match(),running=false,training=false,keys=new Set(),touchMove=0,callTimer=0,fx=[],last=performance.now(),audioOn=true,ac,music,shake=0,round=1;
 const color={white:0xdde3e9,black:0x354354,blue:0x1958b8,red:0xc12b43};
 function rendererScale(){return Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.15:1.5)}
 let renderer,software=false;try{renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(rendererScale());renderer.shadowMap.enabled=!matchMedia('(pointer:coarse)').matches;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.setClearColor(0x000000,0)}catch(e){software=true;let canvas=document.createElement('canvas');renderer={domElement:canvas,setSize(w,h){let d=Math.min(1,1000/w);canvas.width=w*d;canvas.height=h*d},render(){softDraw?.(performance.now())}};ui.notice.textContent='โหมดกราฟิกสำรอง · ตัวละครโมเดลเดียวกัน'}$('scene').append(renderer.domElement);
-const scene=new T.Scene(),cam=new T.PerspectiveCamera(35,1,.1,80);scene.add(new T.HemisphereLight(0xe8f4ff,0x3b4d75,1.7));let key=new T.DirectionalLight(0xfff0de,3.1);key.position.set(-4,8,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-9;key.shadow.camera.right=9;key.shadow.camera.top=8;key.shadow.camera.bottom=-8;scene.add(key);let rim=new T.DirectionalLight(0x97d9ff,3.1);rim.position.set(5,4,-6);scene.add(rim);
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(35,1,.1,80);scene.add(new T.HemisphereLight(0xe8f4ff,0x4b506b,1.45));let key=new T.DirectionalLight(0xffead6,3.5);key.position.set(-4,8,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-9;key.shadow.camera.right=9;key.shadow.camera.top=8;key.shadow.camera.bottom=-8;scene.add(key);let rim=new T.DirectionalLight(0x97d9ff,2.65);rim.position.set(5,4,-6);scene.add(rim);
 const vec=(x,y,z=0)=>new T.Vector3(x,y,z);
 function mesh(g,m,x,y,z,parent=scene){let o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 function sphere(r,m,x,y,z,parent=scene){return mesh(new T.SphereGeometry(r,10,8),m,x,y,z,parent)}
